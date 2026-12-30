@@ -4,11 +4,14 @@ import { join } from "node:path";
 
 export function makeFixture() {
   const root = mkdtempSync(join(tmpdir(), "pi-gigacode-test-"));
-  for (const path of ["runtime/node/bin", "bin", "lib/chunks", "gigacode", "pi"]) {
+  const windows = process.platform === "win32";
+  const runtime = windows ? "runtime/node" : "runtime/node/bin";
+  for (const path of [runtime, "bin", "lib/chunks", "gigacode", "pi"]) {
     mkdirSync(join(root, path), { recursive: true });
   }
-  const windows = process.platform === "win32";
-  symlinkSync(process.execPath, join(root, "runtime/node/bin", windows ? "node.exe" : "node"));
+  // Creating file symlinks on Windows can require elevated privileges.
+  if (windows) copyFileSync(process.execPath, join(root, runtime, "node.exe"));
+  else symlinkSync(process.execPath, join(root, runtime, "node"));
   writeFileSync(join(root, "bin", windows ? "gigacode.cmd" : "gigacode"), "", { mode: 0o755 });
   writeFileSync(join(root, "lib/package.json"), JSON.stringify({ type: "module" }));
   for (const name of ["cli", "backend", "http", "network"]) {

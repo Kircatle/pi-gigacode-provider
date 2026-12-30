@@ -13,7 +13,7 @@ import { makeFixture } from "./fixture.ts";
 const fixture = makeFixture();
 Object.assign(process.env, fixture.env, { OPENAI_API_KEY: "must-not-reach-worker" });
 beforeEach(() => fixture.configure());
-after(() => rmSync(fixture.root, { recursive: true, force: true }));
+after(() => rmSync(fixture.root, { recursive: true, force: true, maxRetries: 5 }));
 
 function setup() {
   const credentials = new InMemoryCredentialStore();

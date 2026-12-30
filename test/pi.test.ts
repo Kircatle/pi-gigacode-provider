@@ -11,14 +11,17 @@ import { makeFixture } from "./fixture.ts";
 
 test("Pi installs a clean package, restores the catalogue, runs read and switches models", async t => {
   const { env, root } = makeFixture();
-  t.after(() => rmSync(root, { recursive: true, force: true }));
   Object.assign(process.env, env);
   const dir = env.PI_CODING_AGENT_DIR;
   const runtime = await ModelRuntime.create({
     authPath: join(dir, "auth.json"), modelsPath: join(dir, "models.json"),
   });
   const client = new GigaCodeClient();
-  t.after(async () => { client.close(); await runtime.dispose(); });
+  t.after(async () => {
+    client.close();
+    await runtime.dispose();
+    rmSync(root, { recursive: true, force: true, maxRetries: 5 });
+  });
   runtime.registerNativeProvider(createProvider(client));
   await runtime.login("gigacode", "oauth", { notify() {}, prompt: async () => assert.fail() });
   assert.equal(runtime.getProviderAuthStatus("gigacode").configured, true);

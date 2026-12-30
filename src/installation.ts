@@ -11,6 +11,7 @@ export interface Installation {
 
 const windows = process.platform === "win32";
 const executable = windows ? "gigacode.cmd" : "gigacode";
+const nodePaths = windows ? ["runtime/node/node.exe", "runtime/node/bin/node.exe"] : ["runtime/node/bin/node"];
 const forwardedVariables = [
   "PATH", "HOME", "USER", "LOGNAME", "LANG", "TMPDIR", "TMP", "TEMP", "SystemRoot",
   "USERPROFILE", "LOCALAPPDATA", "APPDATA", "DBUS_SESSION_BUS_ADDRESS", "XDG_RUNTIME_DIR",
@@ -29,9 +30,9 @@ function profileDirectory(env: NodeJS.ProcessEnv) {
 }
 
 function inspect(root: string): Installation | undefined {
-  const node = join(root, "runtime", "node", "bin", windows ? "node.exe" : "node");
+  const node = nodePaths.map(path => join(root, path)).find(existsSync);
   const launcher = join(root, "bin", executable);
-  if (![node, launcher, join(root, "lib", "cli.js")].every(existsSync)) return undefined;
+  if (!node || !existsSync(launcher) || !existsSync(join(root, "lib", "cli.js"))) return undefined;
   return { root, node, launcher };
 }
 
@@ -56,10 +57,13 @@ function isAbsoluteLocation(path: string) {
   return isAbsolute(path) && (!windows || parse(path).root.length > 1);
 }
 
-function wrapperCommand(line: string) {
-  const command = line.trim().replace(windows ? /^@?(?:call\s+)?/i : /^exec\s+/, "");
+function wrapperCommand(line: string, launcher: string) {
+  const command = line.trim().replace(windows ? /^@?\s*(?:call\s+)?/i : /^exec\s+/, "");
   const match = command.match(/^(?:"([^"]+)"|'([^']+)'|(\S+))(?=\s|$)/);
-  return match?.[1] ?? match?.[2] ?? match?.[3];
+  const target = match?.[1] ?? match?.[2] ?? match?.[3];
+  // In a batch file, %~dp0 is the directory containing the script.
+  if (windows && target && /^%~dp0/i.test(target)) return join(dirname(launcher), target.slice(5));
+  return target;
 }
 
 function inspectPathLauncher(path: string, followWrapper = true): Installation | undefined {
@@ -68,8 +72,9 @@ function inspectPathLauncher(path: string, followWrapper = true): Installation |
     if (!file?.isFile()) return;
     accessSync(path, constants.X_OK);
     const launcher = realpathSync(path);
+    const root = dirname(dirname(launcher));
     if (isBinLauncher(launcher)) {
-      const installation = inspect(dirname(dirname(launcher)));
+      const installation = windows ? installedAt(root) : inspect(root);
       if (installation) return installation;
     }
 
@@ -77,8 +82,12 @@ function inspectPathLauncher(path: string, followWrapper = true): Installation |
     if (!followWrapper || !file.size || file.size > 16 * 1024) return;
     const source = readFileSync(launcher, "utf8");
     if (source.includes("\0")) return;
+    if (windows) {
+      const id = source.match(/^[ \t]*@?set[ \t]+"?GIGACODE_INSTALL_ID=([a-f0-9]{64})"?[ \t]*$/im)?.[1];
+      if (id) return inspect(join(root, "app", id));
+    }
     for (const line of source.split(/\r?\n/)) {
-      const target = wrapperCommand(line);
+      const target = wrapperCommand(line, launcher);
       if (!target || !isAbsoluteLocation(target) || !isBinLauncher(target)) continue;
       const installation = inspectPathLauncher(target, false);
       if (installation) return installation;
@@ -89,6 +98,13 @@ function inspectPathLauncher(path: string, followWrapper = true): Installation |
   return undefined;
 }
 
+function inspectStandalone(launcher: string) {
+  if (windows) return inspectPathLauncher(launcher);
+  const location = dirname(dirname(realpathSync(launcher)));
+  const id = readFileSync(launcher, "utf8").match(/^GIGACODE_INSTALL_ID='([a-f0-9]{64})'$/m)?.[1];
+  return inspect(id ? join(location, "app", id) : location);
+}
+
 export function findInstallation(env = process.env): Installation {
   const root = env.PI_GIGACODE_ROOT;
   if (root !== undefined) {
@@ -97,20 +113,25 @@ export function findInstallation(env = process.env): Installation {
     return installation;
   }
 
+  if (windows && env.LOCALAPPDATA && isAbsoluteLocation(env.LOCALAPPDATA)) {
+    const local = installedAt(join(env.LOCALAPPDATA, "Programs", "gigacode-cli"));
+    if (local) return local;
+  }
+
   const home = homeDirectory(env);
   const managed = isAbsoluteLocation(home) && installedAt(join(home, ".local", "opt", "gigacode-cli"));
   if (managed) return managed;
 
   // Standalone installers publish a launcher under ~/.gigacode/bin.
   const launcher = join(profileDirectory(env), "bin", executable);
-  if (isAbsolute(launcher) && existsSync(launcher)) {
-    const location = dirname(dirname(realpathSync(launcher)));
-    const id = readFileSync(launcher, "utf8").match(/^GIGACODE_INSTALL_ID='([a-f0-9]{64})'$/m)?.[1];
-    const standalone = inspect(id ? join(location, "app", id) : location);
+  if (isAbsoluteLocation(launcher) && existsSync(launcher)) {
+    const standalone = inspectStandalone(launcher);
     if (standalone) return standalone;
   }
 
-  for (const directory of env.PATH?.split(delimiter) ?? []) {
+  const path = env.PATH ?? (windows ? env.Path : undefined);
+  for (const entry of path?.split(delimiter) ?? []) {
+    const directory = windows ? entry.replace(/^"(.+)"$/, "$1") : entry;
     if (!isAbsoluteLocation(directory)) continue;
     const installation = inspectPathLauncher(join(directory, executable));
     if (installation) return installation;

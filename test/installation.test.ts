@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import { chmodSync, existsSync, mkdirSync, realpathSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
-import { delimiter, dirname, join, relative } from "node:path";
+import { delimiter, dirname, isAbsolute, join, relative } from "node:path";
 import { test, type TestContext } from "node:test";
 import { catalogueSource, findInstallation, workerEnvironment } from "../src/installation.ts";
 import { makeFixture } from "./fixture.ts";
 
 const windows = process.platform === "win32";
 const executable = windows ? "gigacode.cmd" : "gigacode";
-const node = windows ? "node.exe" : "node";
+const nodePath = windows ? "runtime/node/node.exe" : "runtime/node/bin/node";
 const notFound = { message: "GigaCode CLI not found. Install the CLI or set PI_GIGACODE_ROOT." };
 
 function fixtureRoot(t: TestContext) {
@@ -18,6 +18,16 @@ function fixtureRoot(t: TestContext) {
 
 function searchEnv(home: string, ...directories: string[]) {
   return { HOME: home, USERPROFILE: home, PATH: directories.join(delimiter) };
+}
+
+function linkLauncher(root: string, bin: string) {
+  mkdirSync(dirname(bin), { recursive: true });
+  if (windows) {
+    symlinkSync(join(root, "bin"), bin, "junction");
+  } else {
+    mkdirSync(bin);
+    symlinkSync(join(root, "bin", executable), join(bin, executable));
+  }
 }
 
 test("an explicit installation accepts managed releases and rejects invalid version paths", t => {
@@ -41,11 +51,10 @@ test("an explicit installation accepts managed releases and rejects invalid vers
 test("PATH resolves a symlink to the installation's own launcher", t => {
   const root = fixtureRoot(t);
   const bin = join(root, "usr", "bin");
-  mkdirSync(bin, { recursive: true });
   const launcher = join(root, "bin", executable);
-  symlinkSync(launcher, join(bin, executable));
+  linkLauncher(root, bin);
   assert.deepEqual(findInstallation(searchEnv(root, bin)), {
-    root, launcher, node: join(root, "runtime", "node", "bin", node),
+    root, launcher, node: join(root, nodePath),
   });
 });
 
@@ -60,8 +69,7 @@ test("PATH follows a literal launcher path without executing the system wrapper"
   assert.equal(findInstallation(searchEnv(root, bin)).launcher, launcher);
 
   const target = join(root, "with spaces", "bin", executable);
-  mkdirSync(dirname(target), { recursive: true });
-  symlinkSync(launcher, target);
+  linkLauncher(root, dirname(target));
   const marker = join(root, "wrapper-ran");
   writeFileSync(wrapper, windows
     ? `echo ran > "${marker}"\r\ncall "${target}" %*`
@@ -73,12 +81,11 @@ test("PATH follows a literal launcher path without executing the system wrapper"
 test("PATH skips broken links and incomplete installations and keeps searching in order", t => {
   const root = fixtureRoot(t);
   const broken = join(root, "broken");
-  mkdirSync(broken);
-  symlinkSync(join(root, "missing"), join(broken, executable));
+  linkLauncher(join(root, "missing"), broken);
   const noCli = fixtureRoot(t);
   const noNode = fixtureRoot(t);
   rmSync(join(noCli, "lib", "cli.js"));
-  rmSync(join(noNode, "runtime", "node", "bin", node));
+  rmSync(join(noNode, nodePath));
   const invalid = [broken, join(noCli, "bin"), join(noNode, "bin")];
   assert.throws(() => findInstallation(searchEnv(root, ...invalid)), notFound);
   const env = searchEnv(root, ...invalid, join(root, "bin"), join(fixtureRoot(t), "bin"));
@@ -121,12 +128,78 @@ test("discovery prefers an explicit root, managed CLI, standalone CLI, then PATH
   assert.equal(findInstallation(env).root, root);
 });
 
+test("the standalone launcher selects its app directory by install ID", t => {
+  const home = fixtureRoot(t);
+  const profile = join(home, ".gigacode");
+  const id = "ab".repeat(32);
+  const release = join(profile, "app", id);
+  mkdirSync(dirname(release), { recursive: true });
+  renameSync(fixtureRoot(t), release);
+  mkdirSync(join(profile, "bin"));
+  const launcher = join(profile, "bin", executable);
+  const script = windows
+    ? `@echo off\r\n@set "GIGACODE_INSTALL_ID=${id}"\r\n`
+    : `#!/bin/sh\nGIGACODE_INSTALL_ID='${id}'\n`;
+  writeFileSync(launcher, script, { mode: 0o755 });
+  const env = searchEnv(home, join(home, "bin"));
+  assert.equal(findInstallation(env).root, release);
+  writeFileSync(launcher, script.replace(id, "../outside"));
+  assert.equal(findInstallation(env).root, home);
+});
+
+if (windows) {
+  test("Windows finds the active release in LOCALAPPDATA before standalone and PATH", t => {
+    const home = fixtureRoot(t);
+    const local = join(home, "App Data", "Local");
+    const managed = join(local, "Programs", "gigacode-cli");
+    const version = "26.12.167";
+    const release = join(managed, version);
+    mkdirSync(managed, { recursive: true });
+    writeFileSync(join(managed, "current-version.txt"), version + "\r\n");
+    renameSync(fixtureRoot(t), release);
+    const env = { ...searchEnv(home), LOCALAPPDATA: local };
+    assert.equal(findInstallation(env).node, join(release, "runtime/node/node.exe"));
+    renameSync(fixtureRoot(t), join(home, ".gigacode"));
+    const all = { ...env, PATH: join(home, "bin") };
+    assert.equal(findInstallation(all).root, release);
+    assert.equal(findInstallation({ ...all, PI_GIGACODE_ROOT: home }).root, home);
+    assert.equal(findInstallation({ ...all, LOCALAPPDATA: "relative" }).root, join(home, ".gigacode"));
+  });
+
+  test("Windows prefers the bundled node.exe and accepts the bin subdirectory as a fallback", t => {
+    const root = fixtureRoot(t);
+    const legacy = join(root, "runtime/node/bin/node.exe");
+    mkdirSync(dirname(legacy));
+    writeFileSync(legacy, "");
+    const env = { PI_GIGACODE_ROOT: root };
+    assert.equal(findInstallation(env).node, join(root, "runtime/node/node.exe"));
+    rmSync(join(root, "runtime/node/node.exe"));
+    assert.equal(findInstallation(env).node, legacy);
+  });
+
+  test("Windows resolves %~dp0 in a quoted batch wrapper without using the current directory", t => {
+    const home = fixtureRoot(t);
+    const bin = join(home, "wrapper bin");
+    const root = join(home, "Program Files", "GigaCode");
+    mkdirSync(bin);
+    mkdirSync(dirname(root));
+    renameSync(fixtureRoot(t), root);
+    const launcher = join(root, "bin", "gigacode.cmd");
+    const wrapper = join(bin, "gigacode.cmd");
+    const env = { USERPROFILE: home, Path: `"${bin}"` };
+    writeFileSync(wrapper, `@CALL "%~dp0${relative(bin, launcher)}" %*\r\n`);
+    assert.equal(findInstallation(env).launcher, launcher);
+    writeFileSync(wrapper, `@CALL "${relative(bin, launcher)}" %*\r\n`);
+    assert.throws(() => findInstallation(env), notFound);
+  });
+}
+
 test("missing, empty and relative PATH entries never trigger a lookup in the current directory", t => {
   const root = fixtureRoot(t);
   assert.throws(() => findInstallation({ HOME: root, USERPROFILE: root }), notFound);
   assert.throws(() => findInstallation(searchEnv(root, "")), notFound);
   const local = relative(process.cwd(), join(root, "bin"));
-  assert.throws(() => findInstallation(searchEnv(root, ".", "", local)), notFound);
+  assert.throws(() => findInstallation(searchEnv(root, ".", "", isAbsolute(local) ? "bin" : local)), notFound);
 });
 
 test("the worker inherits deployment settings but excludes unrelated keys and Node startup options", t => {

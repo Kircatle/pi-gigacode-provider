@@ -116,9 +116,9 @@ If the CLI itself lives under `~/.gigacode/bin`, set `PI_GIGACODE_ROOT` to its i
 | A model is missing or has changed | Run `/gigacode refresh`, then reopen `/model`. Check `/gigacode accounts` if the model belongs to a linked provider. |
 | The CLI build is incompatible | Check `pi --version` and `gigacode --version` against the tested versions below. Run `npm run test:cli` from the source directory. |
 
-If you set `PI_GIGACODE_ROOT`, the extension uses only that location. Otherwise, it checks the managed CLI under `~/.local/opt/gigacode-cli`, then the standalone launcher under `~/.gigacode/bin`, then system installations on `PATH`.
+If you set `PI_GIGACODE_ROOT`, the extension uses only that location. Otherwise, it checks managed installations first, then the standalone launcher under `~/.gigacode/bin`, then system installations on `PATH`. On Windows the first managed location is `%LOCALAPPDATA%\Programs\gigacode-cli`. All platforms also check `~/.local/opt/gigacode-cli`.
 
-The extension searches absolute directories on `PATH` in order for `gigacode` (`gigacode.cmd` on Windows). It follows symlinks and small wrapper scripts that call the launcher by its absolute path. Run `/gigacode status` to see which installation Pi found.
+The extension searches absolute directories on `PATH` in order for `gigacode` (`gigacode.cmd` on Windows). It follows symlinks and small wrappers that call the launcher by its absolute path. Windows wrappers can also use `%~dp0` to refer to the script's own directory. Run `/gigacode status` to see which installation Pi found.
 
 ## Development
 
@@ -133,7 +133,9 @@ npm test
 npm run test:cli
 ```
 
-`npm test` exercises a clean Pi install, model selection, streaming, and tool calls against a simulated backend. `npm run test:cli` checks the installed CLI with separate sign-in and model hosts, a temporary profile, and mocked HTTP responses. Neither suite needs a live account.
+`npm test` exercises a clean Pi install, model selection, streaming, and tool calls against a simulated backend. [GitHub Actions](.github/workflows/test.yml) runs this suite and the type check on Linux, Windows, and macOS.
+
+`npm run test:cli` checks the installed CLI with separate sign-in and model hosts, a temporary profile, and mocked HTTP responses. Neither suite needs a live account.
 
 ## Credits
 
