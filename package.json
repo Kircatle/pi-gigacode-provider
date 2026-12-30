@@ -1,0 +1,40 @@
+{
+  "name": "pi-gigacode-provider",
+  "version": "0.1.0",
+  "description": "GigaCode authentication, model discovery and streaming for the Pi coding agent",
+  "type": "module",
+  "keywords": [
+    "pi-package",
+    "pi-extension",
+    "gigacode"
+  ],
+  "files": [
+    "index.ts",
+    "src",
+    "docs/commands.svg",
+    "docs/gigacode.svg"
+  ],
+  "pi": {
+    "extensions": [
+      "./index.ts"
+    ]
+  },
+  "engines": {
+    "node": ">=22.19.0"
+  },
+  "scripts": {
+    "check": "tsc --noEmit",
+    "test": "node --test test/*.test.ts",
+    "test:cli": "node --test test/cli.ts"
+  },
+  "peerDependencies": {
+    "@earendil-works/pi-ai": "*",
+    "@earendil-works/pi-coding-agent": "*"
+  },
+  "devDependencies": {
+    "@earendil-works/pi-ai": "1.12.0",
+    "@earendil-works/pi-coding-agent": "1.12.0",
+    "@types/node": "22.19.19",
+    "typescript": "5.9.3"
+  }
+}

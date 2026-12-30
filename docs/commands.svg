@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="248" viewBox="0 0 1000 248" role="img" aria-labelledby="title description">
+  <title id="title">GigaCode commands in Pi</title>
+  <desc id="description">Type /gigacode followed by a space to see status, refresh, and accounts.</desc>
+  <defs>
+    <linearGradient id="frame" x2="1" y2="1">
+      <stop stop-color="#74ebbd"/>
+      <stop offset=".52" stop-color="#5fbad6"/>
+      <stop offset="1" stop-color="#8494ed"/>
+    </linearGradient>
+    <pattern id="dots" width="8" height="8" patternUnits="userSpaceOnUse">
+      <circle cx="4" cy="4" r="1" fill="#0a2235" opacity=".22"/>
+    </pattern>
+  </defs>
+  <rect width="1000" height="248" rx="16" fill="url(#frame)"/>
+  <rect width="1000" height="248" rx="16" fill="url(#dots)"/>
+  <rect x="24" y="24" width="952" height="206" rx="11" fill="#0a2235" opacity=".25"/>
+  <rect x="24" y="22" width="952" height="202" rx="11" fill="#101822"/>
+  <path d="M48 83h904" stroke="#304252"/>
+  <rect x="40" y="94" width="920" height="38" rx="6" fill="#1a3539"/>
+  <path d="m53 46 10 9-10 9m0 43 8 7-8 7" fill="none" stroke="#79ebbd" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="222" y="41" width="12" height="26" fill="#79ebbd"/>
+  <g font-family="Menlo, Consolas, 'Liberation Mono', monospace" font-size="21">
+    <text x="84" y="62" fill="#f1f7fb" font-size="23" font-weight="bold">/gigacode</text>
+    <text x="942" y="61" text-anchor="end" font-size="17" fill="#9aaebe">Pi / GigaCode</text>
+    <g fill="#9bc6ff" font-weight="bold">
+      <text x="84" y="121" fill="#79ebbd">status</text>
+      <text x="84" y="159">refresh</text>
+      <text x="84" y="197">accounts</text>
+    </g>
+    <g fill="#c1cfda">
+      <text x="248" y="121" fill="#eefbf6">Show the CLI path, model count, and default model</text>
+      <text x="248" y="159">Fetch the latest model list</text>
+      <text x="248" y="197">Manage Cloud.ru and red_mad_router connections</text>
+    </g>
+  </g>
+</svg>

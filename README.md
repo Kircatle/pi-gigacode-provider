@@ -1,0 +1,136 @@
+# <img src="docs/gigacode.svg" width="32" height="32" alt=""> GigaCode for Pi
+
+> [!NOTE]
+> This is an **unofficial** GigaCode extension for Pi, maintained independently of the GigaCode team.
+
+Use your GigaCode models in [Pi](https://pi.dev/). This extension reuses your GigaCode CLI session so you can stream replies and call Pi tools without copying API keys.
+
+![Pi suggests status, refresh, and accounts after you type /gigacode](docs/commands.svg)
+
+[Install](#install) · [Quick start](#quick-start) · [Commands](#commands) · [Private deployments](#private-deployments) · [Troubleshooting](#troubleshooting)
+
+## Install
+
+You need [Pi](https://pi.dev/) and the [GigaCode CLI](https://gitverse.ru/features/gigacode/install/). Run this command from the extension directory after unpacking the archive or checking out the source.
+
+```sh
+pi install "$PWD"
+```
+
+Pi loads the extension from that directory, so keep it in place. No `npm install` step is required. To try it for one session, run `pi -e .` in the same directory.
+
+<details>
+<summary>Project installs and removal</summary>
+
+To install for one project, run `pi install /absolute/path/to/pi-gigacode-provider --local` from that project. Pi asks you to trust the project before loading local extensions.
+
+To uninstall, run `pi remove "$PWD"` from the extension directory. For a project install, run `pi remove /absolute/path/to/pi-gigacode-provider --local` from the project. If Pi requires project approval, review the project files before adding `--approve`.
+
+</details>
+
+## Quick start
+
+1. Start `pi` in a project. For an internal GigaCode server, see [Private deployments](#private-deployments) first.
+2. Run `/login` and choose **GigaCode**. If the CLI needs a new session, follow the browser link and wait for Pi to confirm.
+3. Run `/model`, search for `gigacode`, and select a model from your account.
+
+Try this prompt to check that the model can use Pi's `read` tool.
+
+```text
+Read README.md and tell me how to run the tests.
+```
+
+After signing in, you can also run Pi from your shell. Replace `MODEL_ID` with an ID from the first command.
+
+```sh
+pi --list-models gigacode
+pi --model 'gigacode/MODEL_ID' -p 'Summarize the changes in the current git diff.'
+```
+
+## Commands
+
+| In Pi | What it does |
+| --- | --- |
+| `/login` → **GigaCode** | Link your CLI session or sign in again. |
+| `/model` | Pick a model by name or ID. |
+| `/gigacode` or `/gigacode status` | Show the CLI path, model count, and default model. |
+| `/gigacode refresh` | Fetch the latest model list immediately. |
+| `/gigacode accounts` | Manage Cloud.ru and `red_mad_router`. View your plan and balance when available. |
+| `/logout` → **GigaCode** | Clear the link and model cache in Pi. Your CLI session stays active. |
+
+### Link another account
+
+Run `/gigacode accounts` and select **Connect** for an available provider. Finish signing in through your browser, then confirm in Pi to check the connection and refresh the model list. Only providers enabled for your account appear. To unlink one, use `/auth` in the GigaCode CLI.
+
+## Private deployments
+
+If your organization's CLI already connects to the right service, start with `/login`. The extension relies on the CLI to discover the endpoints.
+
+To select another deployment, set the **configuration URL** before starting Pi. Replace the example with the endpoint supplied by your administrator.
+
+```sh
+GIGACODE_LLM_CONFIG_URL=https://gigacode.example.com/api/v2/config pi
+```
+
+**Can sign-in and models use different hosts?** Yes. The service supplies the browser sign-in link and model endpoints. In CLI 26.11.141, the endpoint that checks whether sign-in is complete must share the configuration URL's scheme, host, and port. If you only have the login and model URLs, ask for the GigaCode configuration endpoint.
+
+| Environment variable | When to use it |
+| --- | --- |
+| `GIGACODE_LLM_CONFIG_URL` | You have the full configuration endpoint. This takes priority over the base URL. |
+| `GIGACODE_LLM_BASE_URL` | You have a service base URL. The CLI appends `/api/v2/config`. |
+| `GIGACODE_CA_BUNDLE` | Your organization supplies a PEM file with trusted CA certificates. Use its absolute path. |
+| `GIGACODE_HOME` | You keep a separate CLI profile. The default is `~/.gigacode`. |
+| `PI_GIGACODE_ROOT` | Pi needs the absolute path to a trusted CLI installation. |
+
+After changing profiles or endpoints, restart Pi, run `/login`, then `/gigacode refresh`.
+
+<details>
+<summary>Keep work and personal accounts separate</summary>
+
+Use a dedicated CLI profile and Pi agent directory to separate credentials, settings, and cached models. Run this command from the extension directory.
+
+```sh
+GIGACODE_HOME="$HOME/.gigacode-work" pi --agent-dir "$HOME/.pi/work" -e .
+```
+
+If the CLI itself lives under `~/.gigacode/bin`, set `PI_GIGACODE_ROOT` to its installation directory before switching profiles.
+
+</details>
+
+## How it works
+
+- **Authentication.** The CLI manages tokens in a separate process. Pi records the connection in `auth.json` without storing GigaCode tokens. Background refreshes never open a browser.
+- **Model discovery.** Pi caches model metadata in `models-store.json` for up to 15 minutes between automatic checks. The extension checks the CLI profile and endpoint overrides before reusing that list. A failed refresh leaves the last successful list intact.
+- **Streaming.** Pi handles Chat Completions and Responses, including tool calls, cancellation, and token counts. Image input and reasoning levels depend on the model and the server.
+- **Tools and data.** GigaCode receives Pi's system prompt, conversation, tool definitions, and tool results. Pi controls file access and shell commands. The CLI's hooks, tool permissions, and MCP servers stay in the CLI.
+- **Limits and cost.** If the server omits an output limit, the extension uses up to 8,192 tokens within the model's context window. Pi shows zero USD because the extension has no pricing data. Your GigaCode plan determines charges.
+
+## Troubleshooting
+
+| Symptom | What to try |
+| --- | --- |
+| GigaCode is missing from the login menu | Run `pi list` to check the installation, then restart Pi. Use `/login` inside Pi. In Pi 1.12.0, `pi auth login` skips extension providers. |
+| Pi cannot find the CLI | Set `PI_GIGACODE_ROOT` to the directory containing `bin`, `lib`, and `runtime`, or the parent with `current-version.txt`. |
+| A model is missing or has changed | Run `/gigacode refresh`, then reopen `/model`. Check `/gigacode accounts` if the model belongs to a linked provider. |
+| The CLI build is incompatible | Check `pi --version` and `gigacode --version` against the tested versions below. Run `npm run test:cli` from the source directory. |
+
+The extension looks for a managed CLI under `~/.local/opt/gigacode-cli` and a standalone launcher under `~/.gigacode/bin`.
+
+## Development
+
+The extension loads internal JavaScript modules from the installed CLI using its bundled Node.js runtime. CLI updates can change those interfaces. Tested on macOS with **Pi 1.12.0** and **GigaCode CLI 26.11.141**.
+
+Use Node.js 22.19 or later for development.
+
+```sh
+npm ci
+npm run check
+npm test
+npm run test:cli
+```
+
+`npm test` exercises a clean Pi install, model selection, streaming, and tool calls against a simulated backend. `npm run test:cli` checks the installed CLI with separate sign-in and model hosts, a temporary profile, and mocked HTTP responses. Neither suite needs a live account.
+
+## Credits
+
+The [GigaCode icon](docs/gigacode.svg) comes from the [GigaCode extension for VS Code](https://gitverse.ru/features/gigacode/install/) v26.11.92, via [herdr-gigacode](https://github.com/Kircatle/herdr-gigacode).
