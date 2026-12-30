@@ -35,6 +35,7 @@ const requiredMethods = [
 /**
  * Discover hashed chunks without executing the CLI's interactive entry point.
  * Only follow direct imports of the entry point and the backend facade.
+ * The only exception is undici, which may be imported by a direct dependency.
  * @param {string} root
  */
 export async function loadBackend(root) {
@@ -43,15 +44,44 @@ export async function loadBackend(root) {
   const load = (/** @type {string} */ name) => import(pathToFileURL(file(name)).href);
   const entry = readFileSync(join(lib, "cli.js"), "utf8");
 
+  /** @type {Map<string, string | undefined>} */
+  const sources = new Map();
+  /** @param {string} name */
+  const source = name => {
+    if (!sources.has(name)) {
+      try {
+        sources.set(name, readFileSync(file(name), "utf8"));
+      } catch {
+        sources.set(name, undefined);
+      }
+    }
+    return sources.get(name);
+  };
+  const isUndici = (/** @type {string | undefined} */ text) =>
+    text?.includes("EnvHttpProxyAgent") && text.includes("MockAgent");
+
   let facade;
+  /** @type {string | undefined} */
   let http;
   /** @type {string | undefined} */
   let browser;
-  for (const name of dependencies(entry)) {
-    const source = readFileSync(file(name), "utf8");
-    if (source.includes(" as bootstrapProcessLocalBackend")) facade = { name, source };
-    if (source.includes("EnvHttpProxyAgent") && source.includes("MockAgent")) http = name;
-    if (source.includes(" as openBrowserSecurely")) browser = name;
+  const direct = dependencies(entry);
+  for (const name of direct) {
+    const text = source(name);
+    if (!text) continue;
+    if (text.includes(" as bootstrapProcessLocalBackend")) facade = { name, source: text };
+    if (isUndici(text)) http = name;
+    if (text.includes(" as openBrowserSecurely")) browser = name;
+  }
+  if (!http) {
+    for (const name of direct) {
+      for (const nested of dependencies(source(name) ?? "")) {
+        if (!isUndici(source(nested))) continue;
+        http = nested;
+        break;
+      }
+      if (http) break;
+    }
   }
   if (!facade || !http) throw incompatible();
 
@@ -61,7 +91,7 @@ export async function loadBackend(root) {
 
   // The bundled CLI needs network settings initialized even when Pi owns all tools.
   for (const name of dependencies(facade.source)) {
-    if (!readFileSync(file(name), "utf8").includes("configureProcessLocalToolNetwork")) continue;
+    if (!source(name)?.includes("configureProcessLocalToolNetwork")) continue;
     const configure = Object.values(await load(name)).find(
       fn => typeof fn === "function" && fn.name === "configureProcessLocalToolNetwork",
     );
