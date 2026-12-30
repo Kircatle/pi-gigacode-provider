@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "description": "Use GigaCode models in Pi with your existing CLI session, streaming responses, and tool calls. Supports private GigaCode deployments.",
   "author": "Kircatle",
+  "license": "MIT",
   "homepage": "https://github.com/Kircatle/pi-gigacode-provider#readme",
   "repository": {
     "type": "git",
@@ -15,6 +16,7 @@
   "keywords": [
     "pi-package",
     "pi-extension",
+    "pi-coding-agent",
     "gigacode",
     "gigacode-cli",
     "pi-provider"
@@ -22,11 +24,12 @@
   "files": [
     "index.ts",
     "src",
-    "docs/commands.svg",
-    "docs/gigacode.svg"
+    "README.ru.md",
+    "CHANGELOG.md"
   ],
   "pi": {
-    "image": "https://raw.githubusercontent.com/Kircatle/pi-gigacode-provider/main/docs/commands.png",
+    "image": "https://raw.githubusercontent.com/Kircatle/pi-gigacode-provider/main/docs/models.png",
+    "video": "https://raw.githubusercontent.com/Kircatle/pi-gigacode-provider/main/docs/demo.mp4",
     "extensions": [
       "./index.ts"
     ]

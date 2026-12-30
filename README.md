@@ -1,32 +1,35 @@
-# <img src="docs/gigacode.svg" width="32" height="32" alt=""> GigaCode for Pi
+# GigaCode for Pi
 
-> [!NOTE]
-> This is an **unofficial** GigaCode extension for Pi, maintained independently of the GigaCode team.
+[![npm version](https://img.shields.io/npm/v/pi-gigacode-provider)](https://www.npmjs.com/package/pi-gigacode-provider)
+[![Tests](https://github.com/Kircatle/pi-gigacode-provider/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/Kircatle/pi-gigacode-provider/actions/workflows/test.yml)
+[![MIT license](https://img.shields.io/badge/license-MIT-3aa684)](https://github.com/Kircatle/pi-gigacode-provider/blob/main/LICENSE)
 
-Use your GigaCode models in [Pi](https://pi.dev/). This extension reuses your GigaCode CLI session so you can stream replies and call Pi tools without copying API keys.
+**English** · [Русский](https://github.com/Kircatle/pi-gigacode-provider/blob/main/README.ru.md) · [Changelog](https://github.com/Kircatle/pi-gigacode-provider/blob/main/CHANGELOG.md)
 
-![Pi suggests status, refresh, and accounts after you type /gigacode](docs/commands.svg)
+Use your GigaCode models in [Pi](https://pi.dev/). This **unofficial** extension reuses your GigaCode CLI session so you can stream replies and call Pi tools without copying API keys. It is maintained independently of the GigaCode team.
 
 [Install](#install) · [Quick start](#quick-start) · [Commands](#commands) · [Private deployments](#private-deployments) · [Troubleshooting](#troubleshooting)
 
 ## Install
 
-Install [Pi](https://pi.dev/) and the [GigaCode CLI](https://gitverse.ru/features/gigacode/install/), then install the extension from GitHub.
+Install [Pi](https://pi.dev/) and the [GigaCode CLI](https://gitverse.ru/features/gigacode/install/), then run the following command in your terminal.
 
 ```sh
-pi install git:github.com/Kircatle/pi-gigacode-provider
+pi install npm:pi-gigacode-provider
 ```
 
-To try it for one session, run `pi -e git:github.com/Kircatle/pi-gigacode-provider`. If you already installed the extension from a local directory, keep that installation or remove it before switching sources.
+To try it for one session, run `pi -e npm:pi-gigacode-provider`. If you already installed from GitHub or a local path, use `pi list` and remove the previous source before switching to npm.
 
 <details>
-<summary>Local installs, project installs, and removal</summary>
+<summary>GitHub, local and project installs, updates and removal</summary>
+
+To install the latest source from GitHub, run `pi install git:github.com/Kircatle/pi-gigacode-provider`.
 
 To use an unpacked archive or local checkout, run `pi install "$PWD"` from the extension directory. Pi loads the extension from that directory, so keep it in place.
 
 To install for one project, run the install command from that project with `--local`. Pi asks you to trust the project before loading local extensions.
 
-To uninstall, run `pi remove git:github.com/Kircatle/pi-gigacode-provider` or use the source shown by `pi list`. For a project install, add `--local` and run the command from the project.
+Run `pi update --extensions` to update installed extensions. To uninstall, run `pi remove npm:pi-gigacode-provider` or use the source shown by `pi list`. For a project install, add `--local` to the removal command and run it from the project.
 
 </details>
 
@@ -39,8 +42,12 @@ To uninstall, run `pi remove git:github.com/Kircatle/pi-gigacode-provider` or us
 Try this prompt to check that the model can use Pi's `read` tool.
 
 ```text
-Read README.md and tell me how to run the tests.
+Read README.md. How do I run the tests?
 ```
+
+![Pi selects a GigaCode model, calls read on README.md and opens the linked accounts menu](https://raw.githubusercontent.com/Kircatle/pi-gigacode-provider/main/docs/demo.gif)
+
+Recorded in Pi with simulated models, replies and account data. View stills of the [model picker](https://github.com/Kircatle/pi-gigacode-provider/blob/main/docs/models.png), [tool call](https://github.com/Kircatle/pi-gigacode-provider/blob/main/docs/read.png) and [accounts](https://github.com/Kircatle/pi-gigacode-provider/blob/main/docs/accounts.png).
 
 After signing in, you can also run Pi from your shell. Replace `MODEL_ID` with an ID from the first command.
 
@@ -50,6 +57,8 @@ pi --model 'gigacode/MODEL_ID' -p 'Summarize the changes in the current git diff
 ```
 
 ## Commands
+
+![Pi suggests status, refresh and accounts after you type /gigacode followed by a space](https://raw.githubusercontent.com/Kircatle/pi-gigacode-provider/main/docs/commands.png)
 
 | In Pi | What it does |
 | --- | --- |
@@ -74,6 +83,13 @@ To select another deployment, set the **configuration URL** before starting Pi. 
 GIGACODE_LLM_CONFIG_URL=https://gigacode.example.com/api/v2/config pi
 ```
 
+In PowerShell, set the variable for the current session before starting Pi.
+
+```powershell
+$env:GIGACODE_LLM_CONFIG_URL = "https://gigacode.example.com/api/v2/config"
+pi
+```
+
 **Can sign-in and models use different hosts?** Yes. The service supplies the browser sign-in link and model endpoints. In CLI 26.11.141, the endpoint that checks whether sign-in is complete must share the configuration URL's scheme, host, and port. If you only have the login and model URLs, ask for the GigaCode configuration endpoint.
 
 | Environment variable | When to use it |
@@ -89,10 +105,10 @@ After changing profiles or endpoints, restart Pi, run `/login`, then `/gigacode 
 <details>
 <summary>Keep work and personal accounts separate</summary>
 
-Use a dedicated CLI profile and Pi agent directory to separate credentials, settings, and cached models. Run this command from the extension directory.
+Use a dedicated CLI profile and Pi agent directory to separate credentials, settings and cached models. For a single session on macOS or Linux, run the following command.
 
 ```sh
-GIGACODE_HOME="$HOME/.gigacode-work" pi --agent-dir "$HOME/.pi/work" -e .
+GIGACODE_HOME="$HOME/.gigacode-work" pi --agent-dir "$HOME/.pi/work" -e npm:pi-gigacode-provider
 ```
 
 If the CLI itself lives under `~/.gigacode/bin`, set `PI_GIGACODE_ROOT` to its installation directory before switching profiles.
@@ -133,10 +149,12 @@ npm test
 npm run test:cli
 ```
 
-`npm test` exercises a clean Pi install, model selection, streaming, and tool calls against a simulated backend. [GitHub Actions](.github/workflows/test.yml) runs this suite and the type check on Linux, Windows, and macOS.
+`npm test` exercises a clean Pi install, model selection, streaming, and tool calls against a simulated backend. [GitHub Actions](https://github.com/Kircatle/pi-gigacode-provider/actions/workflows/test.yml) runs this suite and the type check on Linux, Windows, and macOS.
 
 `npm run test:cli` checks the installed CLI with separate sign-in and model hosts, a temporary profile, and mocked HTTP responses. Neither suite needs a live account.
 
-## Credits
+## License and credits
 
-The [GigaCode icon](docs/gigacode.svg) comes from the [GigaCode extension for VS Code](https://gitverse.ru/features/gigacode/install/) v26.11.92, via [herdr-gigacode](https://github.com/Kircatle/herdr-gigacode).
+The extension is available under the [MIT license](https://github.com/Kircatle/pi-gigacode-provider/blob/main/LICENSE). GigaCode CLI is installed separately.
+
+The [GigaCode icon](https://github.com/Kircatle/pi-gigacode-provider/blob/main/docs/gigacode.svg) comes from the [GigaCode extension for VS Code](https://gitverse.ru/features/gigacode/install/) v26.11.92 via [herdr-gigacode](https://github.com/Kircatle/herdr-gigacode). The project's MIT license excludes that icon. The npm package omits it.
