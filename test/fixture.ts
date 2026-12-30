@@ -1,4 +1,5 @@
 import { mkdirSync, mkdtempSync, copyFileSync, writeFileSync, symlinkSync } from "node:fs";
+import { rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -43,6 +44,10 @@ export function makeFixture() {
     };
     writeFileSync(join(env.GIGACODE_HOME, "fixture.json"), JSON.stringify(config));
   }
+  function cleanup() {
+    // Windows keeps the working directory locked until the worker exits.
+    return rm(root, { recursive: true, force: true, maxRetries: 8 });
+  }
   configure();
-  return { root, env, configure };
+  return { root, env, configure, cleanup };
 }

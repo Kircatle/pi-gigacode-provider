@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { rmSync, writeFileSync } from "node:fs";
+import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { after, test, type TestContext } from "node:test";
 import { GigaCodeClient } from "../src/client.ts";
@@ -8,7 +8,7 @@ import { makeFixture } from "./fixture.ts";
 
 const fixture = makeFixture();
 Object.assign(process.env, fixture.env);
-after(() => rmSync(fixture.root, { recursive: true, force: true, maxRetries: 5 }));
+after(fixture.cleanup);
 
 function setup(t: TestContext) {
   fixture.configure();

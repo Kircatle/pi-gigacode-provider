@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { rmSync } from "node:fs";
 import { after, beforeEach, test } from "node:test";
 import {
   createModels, getSupportedThinkingLevels, InMemoryCredentialStore, InMemoryModelsStore,
@@ -13,7 +12,7 @@ import { makeFixture } from "./fixture.ts";
 const fixture = makeFixture();
 Object.assign(process.env, fixture.env, { OPENAI_API_KEY: "must-not-reach-worker" });
 beforeEach(() => fixture.configure());
-after(() => rmSync(fixture.root, { recursive: true, force: true, maxRetries: 5 }));
+after(fixture.cleanup);
 
 function setup() {
   const credentials = new InMemoryCredentialStore();

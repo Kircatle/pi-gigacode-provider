@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { copyFileSync, cpSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, cpSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
@@ -10,7 +10,7 @@ import { createProvider } from "../src/provider.ts";
 import { makeFixture } from "./fixture.ts";
 
 test("Pi installs a clean package, restores the catalogue, runs read and switches models", async t => {
-  const { env, root } = makeFixture();
+  const { env, root, cleanup } = makeFixture();
   Object.assign(process.env, env);
   const dir = env.PI_CODING_AGENT_DIR;
   const runtime = await ModelRuntime.create({
@@ -20,7 +20,7 @@ test("Pi installs a clean package, restores the catalogue, runs read and switche
   t.after(async () => {
     client.close();
     await runtime.dispose();
-    rmSync(root, { recursive: true, force: true, maxRetries: 5 });
+    await cleanup();
   });
   runtime.registerNativeProvider(createProvider(client));
   await runtime.login("gigacode", "oauth", { notify() {}, prompt: async () => assert.fail() });
