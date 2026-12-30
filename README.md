@@ -11,20 +11,22 @@ Use your GigaCode models in [Pi](https://pi.dev/). This extension reuses your Gi
 
 ## Install
 
-You need [Pi](https://pi.dev/) and the [GigaCode CLI](https://gitverse.ru/features/gigacode/install/). Run this command from the extension directory after unpacking the archive or checking out the source.
+Install [Pi](https://pi.dev/) and the [GigaCode CLI](https://gitverse.ru/features/gigacode/install/), then install the extension from GitHub.
 
 ```sh
-pi install "$PWD"
+pi install git:github.com/Kircatle/pi-gigacode-provider
 ```
 
-Pi loads the extension from that directory, so keep it in place. No `npm install` step is required. To try it for one session, run `pi -e .` in the same directory.
+To try it for one session, run `pi -e git:github.com/Kircatle/pi-gigacode-provider`. If you already installed the extension from a local directory, keep that installation or remove it before switching sources.
 
 <details>
-<summary>Project installs and removal</summary>
+<summary>Local installs, project installs, and removal</summary>
 
-To install for one project, run `pi install /absolute/path/to/pi-gigacode-provider --local` from that project. Pi asks you to trust the project before loading local extensions.
+To use an unpacked archive or local checkout, run `pi install "$PWD"` from the extension directory. Pi loads the extension from that directory, so keep it in place.
 
-To uninstall, run `pi remove "$PWD"` from the extension directory. For a project install, run `pi remove /absolute/path/to/pi-gigacode-provider --local` from the project. If Pi requires project approval, review the project files before adding `--approve`.
+To install for one project, run the install command from that project with `--local`. Pi asks you to trust the project before loading local extensions.
+
+To uninstall, run `pi remove git:github.com/Kircatle/pi-gigacode-provider` or use the source shown by `pi list`. For a project install, add `--local` and run the command from the project.
 
 </details>
 

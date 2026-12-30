@@ -1,12 +1,23 @@
 {
   "name": "pi-gigacode-provider",
   "version": "0.1.0",
-  "description": "GigaCode authentication, model discovery and streaming for the Pi coding agent",
+  "description": "Use GigaCode models in Pi with your existing CLI session, streaming responses, and tool calls. Supports private GigaCode deployments.",
+  "author": "Kircatle",
+  "homepage": "https://github.com/Kircatle/pi-gigacode-provider#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Kircatle/pi-gigacode-provider.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Kircatle/pi-gigacode-provider/issues"
+  },
   "type": "module",
   "keywords": [
     "pi-package",
     "pi-extension",
-    "gigacode"
+    "gigacode",
+    "gigacode-cli",
+    "pi-provider"
   ],
   "files": [
     "index.ts",
@@ -15,6 +26,7 @@
     "docs/gigacode.svg"
   ],
   "pi": {
+    "image": "https://raw.githubusercontent.com/Kircatle/pi-gigacode-provider/main/docs/commands.png",
     "extensions": [
       "./index.ts"
     ]
