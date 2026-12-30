@@ -112,11 +112,13 @@ If the CLI itself lives under `~/.gigacode/bin`, set `PI_GIGACODE_ROOT` to its i
 | Symptom | What to try |
 | --- | --- |
 | GigaCode is missing from the login menu | Run `pi list` to check the installation, then restart Pi. Use `/login` inside Pi. In Pi 1.12.0, `pi auth login` skips extension providers. |
-| Pi cannot find the CLI | Set `PI_GIGACODE_ROOT` to the directory containing `bin`, `lib`, and `runtime`, or the parent with `current-version.txt`. |
+| Pi cannot find the CLI | Start Pi with the launcher's directory (e.g. `/usr/local/bin`) on `PATH`. To select a specific installation, set `PI_GIGACODE_ROOT` to the absolute path of the directory containing `bin`, `lib`, and `runtime` (e.g. `/opt/gigacode`), or the parent with `current-version.txt`. |
 | A model is missing or has changed | Run `/gigacode refresh`, then reopen `/model`. Check `/gigacode accounts` if the model belongs to a linked provider. |
 | The CLI build is incompatible | Check `pi --version` and `gigacode --version` against the tested versions below. Run `npm run test:cli` from the source directory. |
 
-The extension looks for a managed CLI under `~/.local/opt/gigacode-cli` and a standalone launcher under `~/.gigacode/bin`.
+If you set `PI_GIGACODE_ROOT`, the extension uses only that location. Otherwise, it checks the managed CLI under `~/.local/opt/gigacode-cli`, then the standalone launcher under `~/.gigacode/bin`, then system installations on `PATH`.
+
+The extension searches absolute directories on `PATH` in order for `gigacode` (`gigacode.cmd` on Windows). It follows symlinks and small wrapper scripts that call the launcher by its absolute path. Run `/gigacode status` to see which installation Pi found.
 
 ## Development
 

@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
-import { existsSync, readFileSync, realpathSync } from "node:fs";
+import { accessSync, constants, existsSync, readFileSync, realpathSync, statSync } from "node:fs";
 import { homedir } from "node:os";
-import { basename, dirname, isAbsolute, join, resolve } from "node:path";
+import { basename, delimiter, dirname, isAbsolute, join, parse, resolve } from "node:path";
 
 export interface Installation {
   root: string;
@@ -20,8 +20,12 @@ const forwardedVariables = [
   "HTTPS_PROXY", "HTTP_PROXY", "NO_PROXY", "https_proxy", "http_proxy", "no_proxy",
 ];
 
+function homeDirectory(env: NodeJS.ProcessEnv) {
+  return (windows ? env.USERPROFILE : env.HOME) || homedir();
+}
+
 function profileDirectory(env: NodeJS.ProcessEnv) {
-  return env.GIGACODE_HOME || join(homedir(), ".gigacode");
+  return env.GIGACODE_HOME || join(homeDirectory(env), ".gigacode");
 }
 
 function inspect(root: string): Installation | undefined {
@@ -42,6 +46,49 @@ function installedAt(path: string) {
   return inspect(join(path, version));
 }
 
+function isBinLauncher(path: string) {
+  const name = windows ? path.toLowerCase() : path;
+  return basename(name) === executable && basename(dirname(name)) === "bin";
+}
+
+function isAbsoluteLocation(path: string) {
+  // On Windows a path rooted at a single backslash still depends on the current drive.
+  return isAbsolute(path) && (!windows || parse(path).root.length > 1);
+}
+
+function wrapperCommand(line: string) {
+  const command = line.trim().replace(windows ? /^@?(?:call\s+)?/i : /^exec\s+/, "");
+  const match = command.match(/^(?:"([^"]+)"|'([^']+)'|(\S+))(?=\s|$)/);
+  return match?.[1] ?? match?.[2] ?? match?.[3];
+}
+
+function inspectPathLauncher(path: string, followWrapper = true): Installation | undefined {
+  try {
+    const file = statSync(path, { throwIfNoEntry: false });
+    if (!file?.isFile()) return;
+    accessSync(path, constants.X_OK);
+    const launcher = realpathSync(path);
+    if (isBinLauncher(launcher)) {
+      const installation = inspect(dirname(dirname(launcher)));
+      if (installation) return installation;
+    }
+
+    // Follow at most one wrapper, without running a shell or expanding variables.
+    if (!followWrapper || !file.size || file.size > 16 * 1024) return;
+    const source = readFileSync(launcher, "utf8");
+    if (source.includes("\0")) return;
+    for (const line of source.split(/\r?\n/)) {
+      const target = wrapperCommand(line);
+      if (!target || !isAbsoluteLocation(target) || !isBinLauncher(target)) continue;
+      const installation = inspectPathLauncher(target, false);
+      if (installation) return installation;
+    }
+  } catch {
+    // Broken links and unreadable launchers must not hide later PATH entries.
+  }
+  return undefined;
+}
+
 export function findInstallation(env = process.env): Installation {
   const root = env.PI_GIGACODE_ROOT;
   if (root !== undefined) {
@@ -50,7 +97,8 @@ export function findInstallation(env = process.env): Installation {
     return installation;
   }
 
-  const managed = installedAt(join(homedir(), ".local", "opt", "gigacode-cli"));
+  const home = homeDirectory(env);
+  const managed = isAbsoluteLocation(home) && installedAt(join(home, ".local", "opt", "gigacode-cli"));
   if (managed) return managed;
 
   // Standalone installers publish a launcher under ~/.gigacode/bin.
@@ -60,6 +108,12 @@ export function findInstallation(env = process.env): Installation {
     const id = readFileSync(launcher, "utf8").match(/^GIGACODE_INSTALL_ID='([a-f0-9]{64})'$/m)?.[1];
     const standalone = inspect(id ? join(location, "app", id) : location);
     if (standalone) return standalone;
+  }
+
+  for (const directory of env.PATH?.split(delimiter) ?? []) {
+    if (!isAbsoluteLocation(directory)) continue;
+    const installation = inspectPathLauncher(join(directory, executable));
+    if (installation) return installation;
   }
   throw new Error("GigaCode CLI not found. Install the CLI or set PI_GIGACODE_ROOT.");
 }

@@ -9,7 +9,7 @@ export function makeFixture() {
   }
   const windows = process.platform === "win32";
   symlinkSync(process.execPath, join(root, "runtime/node/bin", windows ? "node.exe" : "node"));
-  writeFileSync(join(root, "bin", windows ? "gigacode.cmd" : "gigacode"), "");
+  writeFileSync(join(root, "bin", windows ? "gigacode.cmd" : "gigacode"), "", { mode: 0o755 });
   writeFileSync(join(root, "lib/package.json"), JSON.stringify({ type: "module" }));
   for (const name of ["cli", "backend", "http", "network"]) {
     copyFileSync(new URL("./fixture/" + name + ".js", import.meta.url),
