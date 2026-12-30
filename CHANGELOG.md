@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.1.1] - 2026-12-30
+
+### Changed
+
+- Updated the English and Russian guides and refreshed the GitHub social preview. Extension behavior is unchanged.
+
 ## [0.1.0] - 2026-12-30
 
 Install [Pi](https://pi.dev/) and [GigaCode CLI](https://gitverse.ru/features/gigacode/install/), then run `pi install npm:pi-gigacode-provider`. See the [English](https://github.com/Kircatle/pi-gigacode-provider/blob/v0.1.0/README.md) or [Russian](https://github.com/Kircatle/pi-gigacode-provider/blob/v0.1.0/README.ru.md) guide.

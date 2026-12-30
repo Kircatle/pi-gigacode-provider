@@ -153,8 +153,6 @@ npm run test:cli
 
 `npm run test:cli` проверяет установленный CLI с разными хостами для входа и моделей, временным профилем и имитацией HTTP-ответов. Обоим наборам тестов достаточно локальных данных.
 
-## Лицензия и авторство
+## Лицензия
 
 Расширение распространяется по [лицензии MIT](https://github.com/Kircatle/pi-gigacode-provider/blob/main/LICENSE). GigaCode CLI устанавливается отдельно.
-
-[Иконка GigaCode](https://github.com/Kircatle/pi-gigacode-provider/blob/main/docs/gigacode.svg) взята из [расширения GigaCode для VS Code](https://gitverse.ru/features/gigacode/install/) версии 26.11.92 через [herdr-gigacode](https://github.com/Kircatle/herdr-gigacode). Лицензия MIT этого проекта на иконку не распространяется. В npm-пакет иконка не входит.

@@ -153,8 +153,6 @@ npm run test:cli
 
 `npm run test:cli` checks the installed CLI with separate sign-in and model hosts, a temporary profile, and mocked HTTP responses. Neither suite needs a live account.
 
-## License and credits
+## License
 
 The extension is available under the [MIT license](https://github.com/Kircatle/pi-gigacode-provider/blob/main/LICENSE). GigaCode CLI is installed separately.
-
-The [GigaCode icon](https://github.com/Kircatle/pi-gigacode-provider/blob/main/docs/gigacode.svg) comes from the [GigaCode extension for VS Code](https://gitverse.ru/features/gigacode/install/) v26.11.92 via [herdr-gigacode](https://github.com/Kircatle/herdr-gigacode). The project's MIT license excludes that icon. The npm package omits it.

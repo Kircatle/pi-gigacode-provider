@@ -1,6 +1,6 @@
 {
   "name": "pi-gigacode-provider",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Use GigaCode models in Pi with your existing CLI session, streaming responses, and tool calls. Supports private GigaCode deployments.",
   "author": "Kircatle",
   "license": "MIT",
